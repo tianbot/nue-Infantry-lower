@@ -39,3 +39,26 @@ build/*
 MDK-ARM/DebugConfig/*
 MDK-ARM/RTE/*
 .vscode/*
+
+# 构建产物（对齐 GITHUB.md 第 8 节）
+Debug/
+Release/
+Objects/
+Listings/
+build/
+
+# 烧录产物
+*.bin
+*.hex
+*.elf
+
+# IDE
+.idea/
+
+# 通用
+node_modules/
+outputs/
+.workbuddy/cache/
+.workbuddy/tmp/
+.DS_Store
+Thumbs.db
