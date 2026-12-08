@@ -1,4 +1,4 @@
-*.bak
+﻿*.bak
 *.ddk
 *.edk
 *.lst
@@ -62,3 +62,4 @@ outputs/
 .workbuddy/tmp/
 .DS_Store
 Thumbs.db
+*.lss
