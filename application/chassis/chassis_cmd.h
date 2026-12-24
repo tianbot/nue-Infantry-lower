@@ -25,9 +25,15 @@
 #define CHASSIS_HEART_ON  1
 #define CHASSIS_HEART_OFF 0
 
+/* 0x0203/0x0205 is accepted only after a valid all-zero command when this lock is on. */
+#define CHASSIS_ZERO_REQUIRED_ON  1
+#define CHASSIS_ZERO_REQUIRED_OFF 0
+
 void set_chassis_sdk_mode(uint8_t state);
 void set_chassis_heart_mode(uint8_t state);
 uint8_t get_chassis_sdk_mode(void);
+uint8_t get_chassis_zero_required(void);
+void set_chassis_zero_required(uint8_t state);
 
 int32_t chassis_manifold_heart(uint8_t *buff, uint16_t len);
 int32_t chassis_info_push(void *argc);

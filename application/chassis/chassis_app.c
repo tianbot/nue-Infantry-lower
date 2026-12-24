@@ -184,6 +184,9 @@ void chassis_offline(void)
     chassis_t p_chassis;
     p_chassis = get_chassis();
     chassis_disable(p_chassis);
+    chassis_set_acc(p_chassis, 0, 0, 0);
+    chassis_set_speed(p_chassis, 0, 0, 0);
+    set_chassis_zero_required(CHASSIS_ZERO_REQUIRED_ON);
 }
 
 /**
@@ -206,6 +209,7 @@ void chassis_heart_offline(void)
     LED_B_ON();
     chassis_set_acc(p_chassis, 0, 0, 0);
     chassis_set_speed(p_chassis, 0, 0, 0);
+    set_chassis_zero_required(CHASSIS_ZERO_REQUIRED_ON);
     offline_event_enable(OFFLINE_CHASSIS_MOTOR1);
     offline_event_enable(OFFLINE_CHASSIS_MOTOR2);
     offline_event_enable(OFFLINE_CHASSIS_MOTOR3);
@@ -228,6 +232,7 @@ void chassis_control_offline(void)
 
     chassis_set_acc(p_chassis, 0, 0, 0);
     chassis_set_speed(p_chassis, 0, 0, 0);
+    set_chassis_zero_required(CHASSIS_ZERO_REQUIRED_ON);
 }
 
 void chassis_control_online(void)

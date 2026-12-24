@@ -51,6 +51,8 @@ float follow_relative_angle;
 void chassis_task(void const *argument)
 {
     rc_info_t p_rc_info;
+    uint8_t sdk_down = 0;
+    uint8_t sdk_was_down = 0;
 
     subscriber_t listSubs;
     subscriber_t nolistSubs;
@@ -79,6 +81,17 @@ void chassis_task(void const *argument)
         EventMsgGetLast(&nolistSubs, AHRS_MSG, &chassis_gyro, NULL);
 
         chassis_gyro_updata(&chassis, chassis_gyro.yaw * RAD_TO_DEG, chassis_gyro.gz * RAD_TO_DEG);
+
+        /* The SDK gate can be entered by a direct S2 move; zero the old target and
+           require a fresh all-zero velocity command before accepting motion again. */
+        sdk_down = (rc_device_get_state(&chassis_rc, RC_S2_DOWN) == E_OK);
+        if (sdk_down != sdk_was_down)
+        {
+            chassis_set_acc(&chassis, 0, 0, 0);
+            chassis_set_speed(&chassis, 0, 0, 0);
+            set_chassis_zero_required(CHASSIS_ZERO_REQUIRED_ON);
+            sdk_was_down = sdk_down;
+        }
 
         if (rc_device_get_state(&chassis_rc, RC_S2_UP) == E_OK)
         {
@@ -112,7 +125,7 @@ void chassis_task(void const *argument)
             chassis_set_acc(&chassis, 0, 0, 0);
         }
 
-        if (rc_device_get_state(&chassis_rc, RC_S2_DOWN) == E_OK)
+        if (sdk_down)
         {
             set_chassis_sdk_mode(CHASSIS_SDK_ON);
             offline_event_enable(OFFLINE_MANIFOLD2_HEART);
