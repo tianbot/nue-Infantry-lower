@@ -24,6 +24,7 @@
 
 uint8_t chassis_sdk_state = CHASSIS_SDK_OFF;
 uint8_t chassis_heart_state = CHASSIS_HEART_OFF;
+static uint8_t chassis_zero_required = CHASSIS_ZERO_REQUIRED_ON;
 
 void set_chassis_sdk_mode(uint8_t state)
 {
@@ -40,6 +41,16 @@ uint8_t get_chassis_sdk_mode(void)
     return (chassis_sdk_state && chassis_heart_state);
 }
 
+uint8_t get_chassis_zero_required(void)
+{
+    return chassis_zero_required;
+}
+
+void set_chassis_zero_required(uint8_t state)
+{
+    chassis_zero_required = state;
+}
+
 int32_t chassis_manifold_heart(uint8_t *buff, uint16_t len)
 {
     offline_event_time_update(OFFLINE_MANIFOLD2_HEART);
@@ -53,21 +64,41 @@ int32_t chassis_manifold_heart(uint8_t *buff, uint16_t len)
   */
 int32_t chassis_speed_ctrl(uint8_t *buff, uint16_t len)
 {
+    chassis_t p_chassis;
+    struct cmd_chassis_speed *p_speed;
+
+    if (len != sizeof(struct cmd_chassis_speed))
+    {
+        return -1;
+    }
+
     if (get_chassis_sdk_mode() != CHASSIS_SDK_ON)
     {
         return -1;
     }
 
-    if (len == sizeof(struct cmd_chassis_speed))
+    if (get_system_status() != STATE_ONLINE)
     {
-        chassis_t p_chassis = get_chassis();
-        struct cmd_chassis_speed *p_speed = (struct cmd_chassis_speed *)buff;
-        chassis_set_offset(p_chassis, p_speed->rotate_x_offset, p_speed->rotate_x_offset);
-        chassis_set_acc(p_chassis, 0, 0, 0);
-        chassis_set_speed(p_chassis, p_speed->vx, p_speed->vy, p_speed->vw / 10.0f);
-
-        offline_event_time_update(OFFLINE_CONTROL_CMD);
+        return -1;
     }
+
+    p_chassis = get_chassis();
+    p_speed = (struct cmd_chassis_speed *)buff;
+
+    if (chassis_zero_required == CHASSIS_ZERO_REQUIRED_ON)
+    {
+        if ((p_speed->vx != 0) || (p_speed->vy != 0) || (p_speed->vw != 0))
+        {
+            return -1;
+        }
+        chassis_zero_required = CHASSIS_ZERO_REQUIRED_OFF;
+    }
+
+    chassis_set_offset(p_chassis, p_speed->rotate_x_offset, p_speed->rotate_x_offset);
+    chassis_set_acc(p_chassis, 0, 0, 0);
+    chassis_set_speed(p_chassis, p_speed->vx, p_speed->vy, p_speed->vw / 10.0f);
+
+    offline_event_time_update(OFFLINE_CONTROL_CMD);
     return 0;
 }
 
@@ -78,21 +109,42 @@ int32_t chassis_speed_ctrl(uint8_t *buff, uint16_t len)
   */
 int32_t chassis_spd_acc_ctrl(uint8_t *buff, uint16_t len)
 {
+    chassis_t p_chassis;
+    struct cmd_chassis_spd_acc *p_acc;
+
+    if (len != sizeof(struct cmd_chassis_spd_acc))
+    {
+        return -1;
+    }
+
     if (get_chassis_sdk_mode() != CHASSIS_SDK_ON)
     {
         return -1;
     }
 
-    if (len == sizeof(struct cmd_chassis_spd_acc))
+    if (get_system_status() != STATE_ONLINE)
     {
-        chassis_t p_chassis = get_chassis();
-        struct cmd_chassis_spd_acc *p_acc = (struct cmd_chassis_spd_acc *)buff;
-        chassis_set_offset(p_chassis, p_acc->rotate_x_offset, p_acc->rotate_x_offset);
-        chassis_set_acc(p_chassis, p_acc->ax, p_acc->ay, p_acc->wz / 10.0f);
-        chassis_set_speed(p_chassis, p_acc->vx, p_acc->vy, p_acc->vw / 10.0f);
-
-        offline_event_time_update(OFFLINE_CONTROL_CMD);
+        return -1;
     }
+
+    p_chassis = get_chassis();
+    p_acc = (struct cmd_chassis_spd_acc *)buff;
+
+    if (chassis_zero_required == CHASSIS_ZERO_REQUIRED_ON)
+    {
+        if ((p_acc->vx != 0) || (p_acc->vy != 0) || (p_acc->vw != 0) ||
+            (p_acc->ax != 0) || (p_acc->ay != 0) || (p_acc->wz != 0))
+        {
+            return -1;
+        }
+        chassis_zero_required = CHASSIS_ZERO_REQUIRED_OFF;
+    }
+
+    chassis_set_offset(p_chassis, p_acc->rotate_x_offset, p_acc->rotate_x_offset);
+    chassis_set_acc(p_chassis, p_acc->ax, p_acc->ay, p_acc->wz / 10.0f);
+    chassis_set_speed(p_chassis, p_acc->vx, p_acc->vy, p_acc->vw / 10.0f);
+
+    offline_event_time_update(OFFLINE_CONTROL_CMD);
     return 0;
 }
 

@@ -38,6 +38,13 @@ static struct app_manage *board_app;
 static publisher_t dbusPub;
 static publisher_t uwbPub;
 
+/* A real DR16 receiver (USART3) owns DBUS while it is active.  Ignore host
+   CMD_RC_DATA_FORWORD (0x0401) for a short hold-off so it cannot spoof S2.
+   The gimbal board has no receiver (seen stays 0) and accepts CAN-forwarded DBUS. */
+#define DR16_UART_PRIORITY_MS 300u
+static volatile uint32_t dr16_uart_last_ms = 0u;
+static volatile uint8_t dr16_uart_seen = 0u;
+
 static int32_t motor_canstd_send(enum device_can can, struct can_msg msg);
 static int32_t motor_can_output_1ms(void *argc);
 static int32_t uwb_rcv_callback(CAN_RxHeaderTypeDef *header, uint8_t *rx_data);
@@ -72,6 +79,9 @@ void referee_cmd_handle(uint16_t cmd_id, uint8_t *pdata, uint16_t len)
 /* usart3: receive dbus data */
 int32_t dr16_rx_data_by_uart(uint8_t *buff, uint16_t len)
 {
+    dr16_uart_last_ms = get_time_ms();
+    dr16_uart_seen = 1u;
+
     EventMsgPost(&dbusPub, buff, DBUS_MSG_LEN);
     if (board_app->dbus_rx_complete)
     {
@@ -82,6 +92,17 @@ int32_t dr16_rx_data_by_uart(uint8_t *buff, uint16_t len)
 
 int32_t dr16_rx_data_by_can(uint8_t *buff, uint16_t len)
 {
+    if (len != DBUS_MSG_LEN)
+    {
+        return -1;
+    }
+
+    if (dr16_uart_seen &&
+        ((uint32_t)(get_time_ms() - dr16_uart_last_ms) < DR16_UART_PRIORITY_MS))
+    {
+        return -1;
+    }
+
     EventMsgPost(&dbusPub, buff, DBUS_MSG_LEN);
     if (board_app->dbus_rx_complete)
     {
